@@ -52,6 +52,13 @@ enum EIXO
 }
 
 
+//Construtor da estrutura de uma sala
+function cria_sala(_x, _y) constructor 
+{
+    x = _x;
+    y = _y;
+}
+
 //Função para criar a minha grid
 function cria_grid()
 {
@@ -81,10 +88,7 @@ function cria_salas(_grid)
     var _x = GRID_X;
     var _y = GRID_Y;
     
-    var _sala = {
-                    x: _x,
-                    y: _y
-    };
+    var _sala = new cria_sala(_x, _y);
     
     var _lista_salas = [_sala];
     
@@ -191,7 +195,8 @@ function cria_salas(_grid)
         _y = _dir_y;
         
         //Criei a sala, eu vou colocar ela na lista de salas
-        array_push(_lista_salas, {x: _x, y: _y});
+        var _sala_nova = new cria_sala(_x, _y);
+        array_push(_lista_salas, _sala_nova);
 
     }
     
@@ -242,6 +247,128 @@ function conta_vizinhos(_grid, _x, _y)
 }
 
 
+//Calculando a distância de cada sala da sala inicial
+function calcula_dist(_grid)
+{
+    //Criando um array igual a minha grid para ter o valor da distância
+    var _dist = [0, 0];
+    
+    //Limpando o array dist
+    for (var i = 0; i < GRID_W; i++)
+    {
+        for (var j = 0; j < GRID_H; j++)
+        {
+            //Limpando a dist
+            _dist[i, j] = -1;
+        }
+    }
+    
+    //Definindo a posição inicial da minha grid
+    var _sala = new cria_sala(GRID_X, GRID_Y);
+    
+    //Definindo a distânci da primeira sala criada
+    var _x = _sala.x;
+    var _y = _sala.y;
+    _dist[_x, _y] = 0;
+    
+    //Criando uma fila para listar todas as salas que eu já dei uma distância
+    var _fila = [_sala];
+    
+    
+    //array com as direções
+    var _direcoes = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+    
+    //Definir onde eu estou dentro da fila
+    var _pos = 0;
+    
+    //Iterando por toda a minha fila até acabarem os itens dela
+    while (_pos < array_length(_fila))
+    {
+        //Código de rodar por todo array até cansar
+        //Pegando a sala atual
+        var _atual = _fila[_pos];
+        
+        //Aumentando o valor do pos para garantir que eventualmente eu saio desse loop
+        _pos++;
+        
+        _x = _atual.x;
+        _y = _atual.y;
+        
+        //Verificando os meus vizinhos
+        for (var i = 0; i < 4; i++)
+        {
+            //Pegando a direção de cada vizinha
+            var _vx = _x + _direcoes[i, 0];
+            var _vy = _y + _direcoes[i, 1];
+            
+            //garantindo que eu estou dentro da grid
+            if (_vx < 0 or _vy < 0 or _vx > GRID_W-1 or _vy > GRID_H-1) continue;
+                
+            //Só chego aqui se eu estou dentro da grid
+            var _vizinho = _grid[_vx, _vy];
+            
+            //Se o vizinho for vazio, eu não faço nada
+            if (_vizinho == TIPO_SALA.vazio) continue;
+                
+            //Só chego aqui se o vizinho é válido
+            //Verificando se eu ainda não chequei a distância desse vizinho
+            if (_dist[_vx, _vy] != -1) continue;
+                
+            //Só chego aqui se o vizinho não e vazio e eu ainda não dei uma distância para ele
+            
+            //Definindo a distância do vizinho
+            //É a minha distância mais 1
+            _dist[_vx, _vy] = _dist[_x, _y] + 1;
+            
+            //Colocando esse vizinho na minha fila de coisas que eu fiz
+            var _sala_vizinha = new cria_sala(_vx, _vy);
+            
+            array_push(_fila, _sala_vizinha);
+        }
+        
+    }
+    
+    //Mostrando o que eu fiz
+    
+    var _dados =
+    {
+        dist: _dist,
+        fila: _fila
+    }
+    
+    //Retornando a minha distância
+    return _dados;
+    
+}
+
+
+function define_salas(_grid, _fila)
+{
+    //Definindo o que cada sala vai ser
+    
+    //Ultimo item da fila é o boss
+    var _tam = array_length(_fila) - 1;
+    var _sala_boss = _fila[_tam];
+    
+    //Definindo o X e o Y da sala do boss
+    var _bx = _sala_boss.x;
+    var _by = _sala_boss.y;
+    
+    _grid[_bx, _by] = TIPO_SALA.boss;
+    
+    
+    //Defindo a posição do tesouro
+    
+    var _metade = _tam div 2;
+    
+    var _sala_tesouro = fila[_metade];
+    
+    var _tx = _sala_tesouro.x;
+    var _ty = _sala_tesouro.y;
+    
+    _grid[_tx, _ty] = TIPO_SALA.tesouro;
+    
+}
 
 //Função para detectar as portas de cada sala
 function detecta_portas(_grid, _salas_criadas)
@@ -351,6 +478,8 @@ function desenha_mapa(_grid, _portas)
                 //Desenhando o texto do tipo de sala
                 draw_set_halign(1);
                 draw_set_valign(1);
+                
+                
                 
                 draw_text(_cx, _cy, _txt);
                 
