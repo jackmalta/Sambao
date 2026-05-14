@@ -292,7 +292,7 @@ function detecta_portas(_grid, _salas_criadas)
 
 
 //Função para desenhar o mapa
-function desenha_mapa(_grid)
+function desenha_mapa(_grid, _portas)
 {
     //Desenhando as colunas
     for (var i = 0; i < GRID_W; i++)
@@ -355,8 +355,42 @@ function desenha_mapa(_grid)
                 draw_text(_cx, _cy, _txt);
                 
                 
+               
+                
+                
+                
+                //Desenhando as portas
+                //Pegando a porta atual
+                var _porta = _portas[i, j];
+                
+                //Variáveis para as portas
+                var _tam = SIZE / 4;
+                var _esp = SIZE/10;
+                
+                var _cor_porta = c_orange;
+                draw_set_colour(_cor_porta);
+                //Desenhando a porta de cima SE tiver porta em cima
+                //Esta checando se o valor da minha porta tem algum bit referente à prota de cima 
+                if (_porta & PORTA_C)
+                {
+                    //Tem porta de cima
+                    //Vou desenhar o quadrado em cima
+                    draw_rectangle(_cx - _tam, _y1, _cx + _tam, _y1 + _esp, false);
+                }
+                //Porta direita
+                if (_porta & PORTA_D) draw_rectangle(_x2, _cy - _tam, _x2 - _esp, _cy + _tam, false);
+                
+                //Porta baixo
+                if (_porta & PORTA_B) draw_rectangle(_cx - _tam, _y2, _cx + _tam, _y2 - _esp, false);
+                    
+                //Porta da esquerda
+                if (_porta & PORTA_E) draw_rectangle(_x1, _cy - _tam, _x1 + _esp, _cy + _tam, false);
+                
+                
+                
                 //Desenhando a quantidade de portas
-                //draw_text(_cx, _cy, portas[i, j]);
+                draw_set_colour(c_black);
+                //draw_text(_cx, _cy, _porta);
                 
                 draw_set_halign(-1);
                 draw_set_valign(-1);
@@ -368,7 +402,5 @@ function desenha_mapa(_grid)
     }
     
 }
-
-
 
 
