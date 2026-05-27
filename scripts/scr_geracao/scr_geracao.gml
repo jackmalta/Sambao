@@ -53,10 +53,27 @@ enum EIXO
 
 
 //Construtor da estrutura de uma sala
-function cria_sala(_x, _y) constructor 
+function cria_sala(_x, _y, _id = -1) constructor 
 {
     x = _x;
     y = _y;
+    
+    //Contador de id da sala para não repetir
+    static _contador = 0;
+    
+    //Se a pessoa não passou o id
+    if (_id == -1)
+    {
+        id = _contador;
+        
+        //Aumento o numero do contador
+        _contador++;
+    }
+    else //Eu passei um id para essa sala
+    {
+        id = _id;
+    }
+    
 }
 
 //Função para criar a minha grid
@@ -84,6 +101,19 @@ function cria_grid()
 function cria_salas(_grid)
 {
     
+    //Criando uma grid para salvar o id da sala
+    var _grid_ids = [0, 0];
+    
+    //Iterado pela grid ids para limpar o array 2d
+    for (var i = 0; i < GRID_W; i++)
+    {
+        for (var j = 0; j < GRID_H; j++)
+        {
+            //O valor padrão será -1
+            _grid_ids[i, j] = -1;
+        }
+    }
+    
     //Definindo a sala inicial
     var _x = GRID_X;
     var _y = GRID_Y;
@@ -95,6 +125,9 @@ function cria_salas(_grid)
     
     //Avisando que essa posição tem a sala inicial
     _grid[_x, _y] = TIPO_SALA.inicio;
+    
+    //Defini um tipo de sala, eu vou passar o id dessa fala para a minha grid de ids
+    _grid_ids[_x, _y] = _sala.id;
     
     //Preciso saber para qual direção eu vou andar
     var _direcoes = [
@@ -196,7 +229,52 @@ function cria_salas(_grid)
         
         //Criei a sala, eu vou colocar ela na lista de salas
         var _sala_nova = new cria_sala(_x, _y);
+        
+        
+        //Salvando o id da sala nova na array de ids
+        _grid_ids[_x, _y] = _sala_nova.id;
+        
         array_push(_lista_salas, _sala_nova);
+        
+        //Dando uma chance dele tentar expandir a sala que eu acabei de criar
+        var _expande = random(1);
+        if (_expande > 0.7)
+        {
+            //Definindo uma chance de poder expandir a sala mais de uma vez
+            var _valor = 0;
+            repeat(3)
+            {
+                
+                var _sala_extra = expande_sala(_grid, _x, _y, _sala_nova.id);
+                
+                //Se a sala extra for false, é que deu ruim
+                if (_sala_extra != false)
+                {
+                    //Criei a sala, preciso adicionar ela na minha lista de salas
+                    array_push(_lista_salas, _sala_extra);
+                    
+                    //Atualizando a minha posição x e y para a da  sala que foi expandida
+                    _x = _sala_extra.x;
+                    _y = _sala_extra.y;
+                    
+                    //Preciso salvar o id dela na minha grid de ids
+                    _grid_ids[_x, _y] = _sala_extra.id;
+                }
+                
+                
+                //Aumento o tamanho do valor
+                _valor++;
+                
+                //Vou dar uma chance dele vazar daqui
+                var _finaliza = random(_valor);
+                
+                if (_finaliza > 1)
+                {
+                    break;
+                }
+                
+            }
+        }
 
     }
     
@@ -204,8 +282,11 @@ function cria_salas(_grid)
     var _dados = 
     {
         grid    : _grid,
-        lista   : _lista_salas
+        lista   : _lista_salas,
+        ids     : _grid_ids
     };
+    
+    
     
     //Devolvendo a grid modificada com as salas
     return _dados;
@@ -370,8 +451,49 @@ function define_salas(_grid, _fila)
     
 }
 
+//Função para tentar expandir a sala
+function expande_sala(_grid, _x, _y, _id)
+{
+    //Definindo a direção
+    var _dir = irandom(3);
+    
+    //Array com direções
+    var _direcoes = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+    
+    
+    //Definindo meu x e y
+    var _dx = _x + _direcoes[_dir, 0];
+    var _dy = _y + _direcoes[_dir, 1];
+    
+    
+    //Garantindo que eu estou dentro do meu array
+    if (_dx < 0 or _dy < 0 or _dx > GRID_W-1 or _dy > GRID_H-1) return false;
+        
+    //Só chego aqui se eu estou dentro da grid
+    //Checando se a próxima celula esta livre
+    var _prox = _grid[_dx, _dy];
+    
+    if (_prox == TIPO_SALA.vazio)
+    {
+        //Agora eu vou falar que essa sala aqui é uma sala normal
+        _grid[_dx, _dy] = TIPO_SALA.normal;
+        
+        //Criando essa sala com o ID que me foi passado
+        var _sala = new cria_sala(_dx, _dy, _id);
+        
+        //Devolvendo a sala que eu acabei de criar
+        return _sala;
+        
+    }
+    
+    
+    //Se eu cheguei até aqui é porque eu falhei feio
+    return false;
+}
+
+
 //Função para detectar as portas de cada sala
-function detecta_portas(_grid, _salas_criadas)
+function detecta_portas(_grid, _salas_criadas, _grid_ids)
 {
     //Eu vou criar um array que vai salvar as portas
     var _portas = [0, 0];
@@ -392,6 +514,10 @@ function detecta_portas(_grid, _salas_criadas)
     {
         //pegando a sala atual
         var _atual = _salas_criadas[i];
+        var _id    = _atual.id;
+        
+        
+        
         
         //Pegando a posição da sala atual
         var _x = _atual.x;
@@ -400,17 +526,18 @@ function detecta_portas(_grid, _salas_criadas)
         //Definindo portas na posição do array de portas
         _portas[_x, _y] = 0;
         
+        //A sala esta vazia E o id do vizinho é diferente do meu id
         //Checando a porta de cima
-        if (_y > 0 && _grid[_x, _y - 1] != TIPO_SALA.vazio)         _portas[_x, _y] += PORTA_C; 
+        if (_y > 0 && _grid[_x, _y - 1] != TIPO_SALA.vazio && _id != _grid_ids[_x, _y - 1])         _portas[_x, _y] += PORTA_C; 
             
         //Porta da direita
-        if (_x < GRID_W-1 && _grid[_x + 1, _y] != TIPO_SALA.vazio)  _portas[_x, _y] += PORTA_D;
+        if (_x < GRID_W-1 && _grid[_x + 1, _y] != TIPO_SALA.vazio && _id != _grid_ids[_x + 1, _y])  _portas[_x, _y] += PORTA_D;
             
         //Porta baixo
-        if (_y < GRID_H-1 && _grid[_x, _y + 1] != TIPO_SALA.vazio)  _portas[_x, _y] += PORTA_B;
+        if (_y < GRID_H-1 && _grid[_x, _y + 1] != TIPO_SALA.vazio && _id != _grid_ids[_x, _y + 1])  _portas[_x, _y] += PORTA_B;
             
         //Porta Esquerda
-        if (_x > 0 && _grid[_x - 1, _y] != TIPO_SALA.vazio)         _portas[_x, _y] += PORTA_E;
+        if (_x > 0 && _grid[_x - 1, _y] != TIPO_SALA.vazio && _id != _grid_ids[_x - 1, _y])         _portas[_x, _y] += PORTA_E;
     }
     
     return _portas;
@@ -419,7 +546,7 @@ function detecta_portas(_grid, _salas_criadas)
 
 
 //Função para desenhar o mapa
-function desenha_mapa(_grid, _portas)
+function desenha_mapa(_grid, _portas, _grid_ids)
 {
     //Desenhando as colunas
     for (var i = 0; i < GRID_W; i++)
@@ -450,6 +577,9 @@ function desenha_mapa(_grid, _portas)
             var _cy     = j * SIZE + SIZE/2;
             var _txt    = "N";
             var _cor    = c_white;
+            //Pegando o meu id
+            var _id     = _grid_ids[i, j];
+            
             
             
             //Se a sala atual não esta vazia, eu desenho ela
@@ -469,17 +599,53 @@ function desenha_mapa(_grid, _portas)
                 draw_rectangle(_x1, _y1, _x2, _y2, false);
                 //Bordas
                 draw_set_colour(c_black);
-                draw_rectangle(_x1, _y1, _x2, _y2, true);
+                //draw_rectangle(_x1, _y1, _x2, _y2, true);
+                
+                //Desenhando uma borda por vez
+                var _l = 2;
+                
+                //Pegando os meus vizinhos
+                //Se eu posso olhar o vizinho eu pego o valor do grid id, caso contrário é -1 o valor dele
+                var _vizinho_c = j > 0 ? _grid_ids[i, j - 1] : -1;
+                
+                //Vizinho debaixo
+                var _vizinho_b = j < GRID_H - 1 ? _grid_ids[i, j + 1] : -1;
+                
+                //Vizinho da esquerda
+                var _vizinho_e = i > 0 ? _grid_ids[i - 1, j] : -1;
+                
+                //Vizinho da direita
+                var _vizinho_d = i < GRID_W - 1 ? _grid_ids[i + 1, j] : -1;
                 
                 
-
+                //Só vou desenhar as linhas se o meu vizinho não sou eu mesmo
+                //Ou seja, se o meu id for o mesmo do meu vizinho, não tem divisão entre a gente
                 
+                //Borda de cima
+                //Só desenho a borda de cima se o meu ID não for o mesmo do vizinho de cima
+                if (_id != _vizinho_c)
+                    draw_line_width(_x1, _y1, _x2, _y1, _l);
+                
+                
+                //Borda debaixo
+                //Só desenho se o meu id e do meu vizinho forem diferentes
+                if (_id != _vizinho_b)
+                    draw_line_width(_x1, _y2,_x2, _y2, _l);
+                
+                //borda esquerda
+                if (_id != _vizinho_e)
+                    draw_line_width(_x1, _y1, _x1, _y2, _l)
+                
+                //Borda direita
+                if (_id != _vizinho_d)
+                    draw_line_width(_x2, _y1, _x2, _y2, _l);
                 
                 //Desenhando o texto do tipo de sala
                 draw_set_halign(1);
                 draw_set_valign(1);
                 
-                
+                //Motrando o id de cada sala
+                //_txt = _grid_ids[i, j];
                 
                 draw_text(_cx, _cy, _txt);
                 
